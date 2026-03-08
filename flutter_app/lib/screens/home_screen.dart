@@ -10,6 +10,7 @@ import '../widgets/ground_station_nav_bar.dart';
 import '../widgets/settings_bottom_sheet.dart';
 
 /// Root scaffold. Owns active tab state and camera configuration.
+/// Adapts layout for portrait (bottom nav) and landscape (side nav).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -39,28 +40,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: CameraAppBar(
-        cameraLabel: _activeTab.feedLabel,
-        isConnected: true,
-        onSettingsTap: _openSettings,
-      ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeIn,
-        switchOutCurve: Curves.easeOut,
-        child: _buildFeed(_activeTab),
-      ),
-      bottomNavigationBar: GroundStationNavBar(
-        selectedTab: _activeTab,
-        onTabSelected: _onTabSelected,
-      ),
-    );
-  }
-
   Widget _buildFeed(CameraTab tab) {
     return switch (tab) {
       CameraTab.rgb => RgbCameraScreen(
@@ -72,5 +51,54 @@ class _HomeScreenState extends State<HomeScreen> {
           config: _config,
         ),
     };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
+    final feed = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeIn,
+      switchOutCurve: Curves.easeOut,
+      child: _buildFeed(_activeTab),
+    );
+
+    if (isLandscape) {
+      // ── Landscape: feed fills the screen, side rail on the right ──────────
+      return Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: CameraAppBar(
+          cameraLabel: _activeTab.feedLabel,
+          isConnected: true,
+          onSettingsTap: _openSettings,
+        ),
+        body: Row(
+          children: [
+            Expanded(child: feed),
+            GroundStationSideRail(
+              selectedTab: _activeTab,
+              onTabSelected: _onTabSelected,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ── Portrait: original bottom-nav layout ─────────────────────────────────
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: CameraAppBar(
+        cameraLabel: _activeTab.feedLabel,
+        isConnected: true,
+        onSettingsTap: _openSettings,
+      ),
+      body: feed,
+      bottomNavigationBar: GroundStationNavBar(
+        selectedTab: _activeTab,
+        onTabSelected: _onTabSelected,
+      ),
+    );
   }
 }

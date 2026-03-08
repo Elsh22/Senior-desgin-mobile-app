@@ -20,10 +20,10 @@ class CameraConfig {
   static const int defaultPort = 8080;
 
   /// ROS topic for the RGB (USB) camera.
-  static const String rgbTopic = '/usbcam/image_raw';
+  static const String rgbTopic = '/webcam/image_raw';
 
-  /// ROS topic for the thermal (webcam) camera.
-  static const String thermalTopic = '/webcam/image_raw';
+  /// ROS topic for the thermal camera.
+  static const String thermalTopic = '/usbcam/image_raw';
 
   /// Builds the MJPEG stream URL for [topic].
   String streamUrl(String topic) =>

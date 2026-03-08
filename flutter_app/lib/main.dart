@@ -8,10 +8,12 @@ import 'theme/app_theme.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Force portrait — ground station layout is designed for portrait phones
+  // Support portrait and landscape — operator may rotate phone in the field
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
 
   // Full immersive mode: hide status bar + nav bar for max feed real-estate
