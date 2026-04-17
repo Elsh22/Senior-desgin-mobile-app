@@ -2,19 +2,24 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_mjpeg/flutter_mjpeg.dart';
+
 import '../models/camera_config.dart';
+import '../services/thermal_session_service.dart' show ThermalSessionService;
 import '../theme/app_theme.dart';
 import '../widgets/camera_hud_overlay.dart';
 import '../widgets/camera_reticle.dart';
+import '../widgets/thermal_alert_banner.dart';
+import '../widgets/thermal_session_panel.dart';
 
-/// Full-screen thermal camera feed via ROS web_video_server MJPEG stream.
-///
-/// Stream URL format:
-///   http://<ip>:8080/stream?topic=/webcam/image_raw&quality=<q>
 class ThermalCameraScreen extends StatelessWidget {
-  const ThermalCameraScreen({super.key, required this.config});
+  const ThermalCameraScreen({
+    super.key,
+    required this.config,
+    required this.sessionService,
+  });
 
   final CameraConfig config;
+  final ThermalSessionService sessionService;
 
   @override
   Widget build(BuildContext context) {
@@ -29,13 +34,14 @@ class ThermalCameraScreen extends StatelessWidget {
           batteryPercent: 84,
           signalDbm: -64,
         ),
-        // Colour-scale legend for thermal interpretation
         const Positioned(
           right: 16,
           top: 80,
           bottom: 80,
           child: _ThermalLegend(),
         ),
+        ThermalSessionPanel(service: sessionService),
+        ThermalAlertBanner(service: sessionService),
       ],
     );
   }
@@ -43,7 +49,6 @@ class ThermalCameraScreen extends StatelessWidget {
 
 class _MjpegFeed extends StatelessWidget {
   const _MjpegFeed({required this.streamUrl});
-
   final String streamUrl;
 
   @override
@@ -94,7 +99,6 @@ class _ThermalLoadingState extends StatelessWidget {
 
 class _ThermalErrorState extends StatelessWidget {
   const _ThermalErrorState({required this.streamUrl});
-
   final String streamUrl;
 
   @override
@@ -141,7 +145,6 @@ class _ThermalErrorState extends StatelessWidget {
   }
 }
 
-/// Vertical hot→cold colour scale legend.
 class _ThermalLegend extends StatelessWidget {
   const _ThermalLegend();
 
@@ -176,9 +179,6 @@ class _ThermalLegend extends StatelessWidget {
 
   Widget _label(String text) => Text(
         text,
-        style: AppTheme.labelMicro.copyWith(
-          color: AppTheme.textMuted,
-          fontSize: 8,
-        ),
+        style: AppTheme.labelMicro.copyWith(color: AppTheme.textMuted, fontSize: 8),
       );
 }

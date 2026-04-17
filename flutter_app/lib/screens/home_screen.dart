@@ -5,12 +5,16 @@ import '../models/camera_config.dart';
 import '../models/camera_tab.dart';
 import '../screens/rgb_camera_screen.dart';
 import '../screens/thermal_camera_screen.dart';
+import '../services/thermal_session_service.dart';
 import '../widgets/camera_app_bar.dart';
 import '../widgets/ground_station_nav_bar.dart';
 import '../widgets/settings_bottom_sheet.dart';
 
-/// Root scaffold. Owns active tab state and camera configuration.
-/// Adapts layout for portrait (bottom nav) and landscape (side nav).
+/// Root scaffold. Owns [CameraConfig] and [ThermalSessionService] state.
+///
+/// [ThermalSessionService] is created here because it needs the IP address
+/// from [CameraConfig]. When the operator changes the IP in settings the old
+/// service is disposed and a new one is created for the new address.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -19,13 +23,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  CameraTab _activeTab = CameraTab.rgb;
+  CameraTab    _activeTab = CameraTab.rgb;
+  CameraConfig _config    = const CameraConfig(ip: '192.168.1.198', quality: 50);
+  late ThermalSessionService _sessionService;
 
-  // Default IP matches the ROS web_video_server on the drone's Raspberry Pi
-  CameraConfig _config = const CameraConfig(
-    ip: '192.168.1.198',
-    quality: 50,
-  );
+  @override
+  void initState() {
+    super.initState();
+    _sessionService = ThermalSessionService(ip: _config.ip);
+  }
+
+  @override
+  void dispose() {
+    _sessionService.dispose();
+    super.dispose();
+  }
 
   void _onTabSelected(CameraTab tab) {
     if (tab == _activeTab) return;
@@ -36,7 +48,16 @@ class _HomeScreenState extends State<HomeScreen> {
     SettingsBottomSheet.show(
       context,
       config: _config,
-      onSave: (updated) => setState(() => _config = updated),
+      onSave: (updated) {
+        setState(() {
+          // If IP changed, rebuild the rosbridge connection
+          if (updated.ip != _config.ip) {
+            _sessionService.dispose();
+            _sessionService = ThermalSessionService(ip: updated.ip);
+          }
+          _config = updated;
+        });
+      },
     );
   }
 
@@ -49,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
       CameraTab.thermal => ThermalCameraScreen(
           key: const ValueKey('thermal'),
           config: _config,
+          sessionService: _sessionService,
         ),
     };
   }
@@ -66,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (isLandscape) {
-      // ── Landscape: feed fills the screen, side rail on the right ──────────
       return Scaffold(
         extendBodyBehindAppBar: true,
         appBar: CameraAppBar(
@@ -86,7 +107,6 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // ── Portrait: original bottom-nav layout ─────────────────────────────────
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: CameraAppBar(
